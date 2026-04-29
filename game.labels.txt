@@ -1,0 +1,5 @@
+al 008000 .FamiToneInit
+al 008096 .FamiToneMusicPlay
+al 0088CA .FamiToneSfxInit
+al 00890B .FamiToneSfxPlay
+al 00814F .FamiToneUpdate
