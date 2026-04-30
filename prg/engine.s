@@ -1,10 +1,25 @@
 ;
 ; engine.s
-; Adaped from example.s by Brad Smith (rainwarrior), 4/06/2014
+; Thanks to Brad Smith (rainwarrior), for example.s 4/06/2014
 ; http://rainwarrior.ca
 ;
 
+; Main and the rest of the game is in src
+.import main
 
+; Export relevant Famitone functions
+.export FamiToneMusicPlay
+.export FamiToneSfxPlay
+
+; Export utility functions
+.export gamepad_poll
+.exportzp gamepad
+
+; PPU(X,Y) = A
+.export ppu_update_tile
+
+; Wait until the next NMI and render
+.export ppu_update
 
 ;
 ; iNES header
@@ -38,8 +53,9 @@ INES_SRAM   = 0 ; 1 = battery backed SRAM at $6000-7FFF
 .segment "CODE"
 .include "../famitone5.0/famitone5.s"
 
-.segment "FAMITONE"
+.segment "RODATA"
 .include "../music/songs.s"
+.include "../music/sfx.s"
 
 ;
 ; vectors placed at top 6 bytes of memory area
@@ -62,6 +78,11 @@ default_palette:
 ;
 ; reset routine
 ;
+
+.segment "ZEROPAGE"
+addr_temp:	;	Temporary address varable for nametable initialization
+addr_temp_low:	.res 1
+addr_temp_high: .res 1
 
 .segment "CODE"
 reset:
@@ -127,6 +148,10 @@ reset:
 	ldx #<songs_music_data
 	ldy #>songs_music_data
 	jsr FamiToneInit
+	lda #1
+	ldx #<sfx_music_data
+	ldy #>sfx_music_data
+	jsr FamiToneSfxInit
 	jmp main
 
 ;
@@ -135,6 +160,11 @@ reset:
 
 
 .segment "ZEROPAGE"
+.export nmi_count
+.export scroll_x
+.export scroll_y
+.export scroll_nmt
+
 nmi_lock:       .res 1 ; prevents NMI re-entry
 nmi_count:      .res 1 ; is incremented every NMI
 nmi_ready:      .res 1 ; set to 1 to push a PPU frame update, 2 to turn rendering off next NMI
@@ -146,9 +176,11 @@ temp:           .res 1 ; temporary variable
 
 .segment "BSS"
 nmt_update: .res 256 ; nametable update entry buffer for PPU update
+.export palette
 palette:    .res 32  ; palette buffer for PPU update
 
 .segment "OAM"
+.export oam
 oam: .res 256        ; sprite OAM data to be uploaded by DMA
 
 .segment "CODE"
@@ -237,11 +269,11 @@ nmi:
 	stx nmi_ready
 @ppu_update_end:
 	; if this engine had music/sound, this would be a good place to play it
+@famitone_update: ; The music/sound in question
+	jsr FamiToneUpdate
 	; unlock re-entry flag
 	lda #0
 	sta nmi_lock
-@famitone_update:
-	jsr FamiToneUpdate
 @nmi_end:
 	; restore registers and return
 	pla
@@ -369,14 +401,14 @@ ppu_update_byte:
 ; gamepad
 ;
 
-PAD_A      = $01
-PAD_B      = $02
-PAD_SELECT = $04
-PAD_START  = $08
-PAD_U      = $10
-PAD_D      = $20
-PAD_L      = $40
-PAD_R      = $80
+.export PAD_A      = $01
+.export PAD_B      = $02
+.export PAD_SELECT = $04
+.export PAD_START  = $08
+.export PAD_U      = $10
+.export PAD_D      = $20
+.export PAD_L      = $40
+.export PAD_R      = $80
 
 .segment "ZEROPAGE"
 gamepad: .res 1
@@ -405,373 +437,6 @@ gamepad_poll:
 		dex
 		bne :-
 	sta gamepad
-	rts
-
-;
-; main
-;
-
-
-.segment "ZEROPAGE"
-cursor_x: .res 1
-cursor_y: .res 1
-temp_x:   .res 1
-temp_y:   .res 1
-
-.segment "CODE"
-main:
-	lda #0
-	jsr FamiToneMusicPlay
-@test:
-	jsr ppu_update
-	jmp @test
-	jsr setup_background
-	; center the cursor
-	lda #128
-	sta cursor_x
-	lda #120
-	sta cursor_y
-	; show the screen
-	jsr draw_cursor
-	jsr ppu_update
-	; main loop
-@loop:
-	; read gamepad
-	jsr gamepad_poll
-	; respond to gamepad state
-	lda gamepad
-	and #PAD_START
-	beq :+
-		jsr push_start
-		jmp @draw ; start trumps everything, don't check other buttons
-	:
-	jsr release_start ; releasing start restores scroll
-	lda gamepad
-	and #PAD_U
-	beq :+
-		jsr push_u
-	:
-	lda gamepad
-	and #PAD_D
-	beq :+
-		jsr push_d
-	:
-	lda gamepad
-	and #PAD_L
-	beq :+
-		jsr push_l
-	:
-	lda gamepad
-	and #PAD_R
-	beq :+
-		jsr push_r
-	:
-	lda gamepad
-	and #PAD_SELECT
-	beq :+
-		jsr push_select
-	:
-	lda gamepad
-	and #PAD_B
-	beq :+
-		jsr push_b
-	:
-	lda gamepad
-	and #PAD_A
-	beq :+
-		jsr push_a
-	:
-@draw:
-	; draw everything and finish the frame
-	jsr draw_cursor
-	jsr ppu_update
-	; keep doing this forever!
-	jmp @loop
-
-push_u:
-	dec cursor_y
-	; Y wraps at 240
-	lda cursor_y
-	cmp #240
-	bcc :+
-		lda #239
-		sta cursor_y
-	:
-	rts
-
-push_d:
-	inc cursor_y
-	; Y wraps at 240
-	lda cursor_y
-	cmp #240
-	bcc :+
-		lda #0
-		sta cursor_y
-	:
-	rts
-
-push_l:
-	dec cursor_x
-	rts
-
-push_r:
-	inc cursor_x
-	rts
-
-push_select:
-	; turn off rendering so we can manually update entire nametable
-	jsr ppu_off
-	jsr setup_background
-	; wait for user to release select before continuing
-	:
-		jsr gamepad_poll
-		lda gamepad
-		and #PAD_SELECT
-		bne :-
-	rts
-
-push_start:
-	inc scroll_x
-	inc scroll_y
-	; Y wraps at 240
-	lda scroll_y
-	cmp #240
-	bcc :+
-		lda #0
-		sta scroll_y
-	:
-	; when X rolls over, toggle the high bit of nametable select
-	lda scroll_x
-	bne :+
-		lda scroll_nmt
-		eor #$01
-		sta scroll_nmt
-	:
-	rts
-
-release_start:
-	lda #0
-	sta scroll_x
-	sta scroll_y
-	sta scroll_nmt
-	rts
-
-push_b:
-	jsr snap_cursor
-	lda cursor_x
-	lsr
-	lsr
-	lsr
-	tax ; X = cursor_x / 8
-	lda cursor_y
-	lsr
-	lsr
-	lsr
-	tay ; Y = cursor_y / 8
-	lda #4
-	jsr ppu_update_tile ; puts tile 4 at X/Y
-	rts
-
-push_a:
-	jsr snap_cursor
-	lda cursor_x
-	lsr
-	lsr
-	lsr
-	sta temp_x ; cursor_x / 8
-	lda cursor_y
-	lsr
-	lsr
-	lsr
-	sta temp_y ; cursor_y / 8
-	; draw a ring of 8 tiles around the cursor
-	dec temp_x ; x-1
-	dec temp_y ; y-1
-	ldx temp_x
-	ldy temp_y
-	lda #5
-	jsr ppu_update_tile
-	inc temp_x ; x
-	ldx temp_x
-	ldy temp_y
-	lda #6
-	jsr ppu_update_tile
-	inc temp_x ; x+1
-	ldx temp_x
-	ldy temp_y
-	lda #5
-	jsr ppu_update_tile
-	dec temp_x
-	dec temp_x ; x-1
-	inc temp_y ; y
-	ldx temp_x
-	ldy temp_y
-	lda #6
-	jsr ppu_update_tile
-	inc temp_x
-	inc temp_x ; x+1
-	ldx temp_x
-	ldy temp_y
-	lda #6
-	jsr ppu_update_tile
-	dec temp_x
-	dec temp_x ; x-1
-	inc temp_y ; y+1
-	ldx temp_x
-	ldy temp_y
-	lda #5
-	jsr ppu_update_tile
-	inc temp_x ; x
-	ldx temp_x
-	ldy temp_y
-	lda #6
-	jsr ppu_update_tile
-	inc temp_x ; x+1
-	ldx temp_x
-	ldy temp_y
-	lda #5
-	jsr ppu_update_tile
-	rts
-
-; snap_cursor: snap cursor to nearest tile
-snap_cursor:
-	lda cursor_x
-	clc
-	adc #4
-	and #$F8
-	sta cursor_x
-	lda cursor_y
-	clc
-	adc #4
-	and #$F8
-	sta cursor_y
-	; Y wraps at 240
-	cmp #240
-	bcc :+
-		lda #0
-		sta cursor_y
-	:
-	rts
-
-draw_cursor:
-	; four sprites centred around the currently selected tile
-	; y position (note, needs to be one line higher than sprite's appearance)
-	lda cursor_y
-	sec
-	sbc #5 ; Y-5
-	sta oam+(0*4)+0
-	sta oam+(1*4)+0
-	lda cursor_y
-	clc
-	adc #3 ; Y+3
-	sta oam+(2*4)+0
-	sta oam+(3*4)+0
-	; tile
-	lda #1
-	sta oam+(0*4)+1
-	sta oam+(1*4)+1
-	sta oam+(2*4)+1
-	sta oam+(3*4)+1
-	; attributes
-	lda #%00000000 ; no flip
-	sta oam+(0*4)+2
-	lda #%01000000 ; horizontal flip
-	sta oam+(1*4)+2
-	lda #%10000000 ; vertical flip
-	sta oam+(2*4)+2
-	lda #%11000000 ; both flip
-	sta oam+(3*4)+2
-	; x position
-	lda cursor_x
-	sec
-	sbc #4 ; X-4
-	sta oam+(0*4)+3
-	sta oam+(2*4)+3
-	lda cursor_x
-	clc
-	adc #4 ; X+4
-	sta oam+(1*4)+3
-	sta oam+(3*4)+3
-	rts
-
-setup_background:
-	; first nametable, start by clearing to empty
-	lda $2002 ; reset latch
-	lda #$20
-	sta $2006
-	lda #$00
-	sta $2006
-	; empty nametable
-	lda #0
-	ldy #30 ; 30 rows
-	:
-		ldx #32 ; 32 columns
-		:
-			sta $2007
-			dex
-			bne :-
-		dey
-		bne :--
-	; set all attributes to 0
-	ldx #64 ; 64 bytes
-	:
-		sta $2007
-		dex
-		bne :-
-	; fill in an area in the middle with 1/2 checkerboard
-	lda #1
-	ldy #8 ; start at row 8
-	:
-		pha ; temporarily store A, it will be clobbered by ppu_address_tile routine
-		ldx #8 ; start at column 8
-		jsr ppu_address_tile
-		pla ; recover A
-		; write a line of checkerboard
-		ldx #8
-		:
-			sta $2007
-			eor #$3
-			inx
-			cpx #(32-8)
-			bcc :-
-		eor #$3
-		iny
-		cpy #(30-8)
-		bcc :--
-	; second nametable, fill with simple pattern
-	lda #$24
-	sta $2006
-	lda #$00
-	sta $2006
-	lda #$00
-	ldy #30
-	:
-		ldx #32
-		:
-			sta $2007
-			clc
-			adc #1
-			and #3
-			dex
-			bne :-
-		clc
-		adc #1
-		and #3
-		dey
-		bne :--
-	; 4 stripes of attribute
-	lda #0
-	ldy #4
-	:
-		ldx #16
-		:
-			sta $2007
-			dex
-			bne :-
-		clc
-		adc #%01010101
-		dey
-		bne :--
 	rts
 
 ;

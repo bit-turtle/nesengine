@@ -1,15 +1,16 @@
 Modules list:
 -------------
 engine.o:
-    CODE              Offs=000000  Size=001024  Align=00001  Fill=0000
-    RODATA            Offs=000000  Size=000020  Align=00001  Fill=0000
+    CODE              Offs=000000  Size=000DF8  Align=00001  Fill=0000
+    RODATA            Offs=000000  Size=0001AA  Align=00001  Fill=0000
     BSS               Offs=000000  Size=000120  Align=00001  Fill=0000
-    ZEROPAGE          Offs=000000  Size=000010  Align=00001  Fill=0000
+    ZEROPAGE          Offs=000000  Size=00000E  Align=00001  Fill=0000
     HEADER            Offs=000000  Size=000010  Align=00001  Fill=0000
     TILES             Offs=000000  Size=002000  Align=00001  Fill=0000
-    FAMITONE          Offs=000000  Size=000122  Align=00001  Fill=0000
     VECTORS           Offs=000000  Size=000006  Align=00001  Fill=0000
     OAM               Offs=000000  Size=000100  Align=00001  Fill=0000
+main.o:
+    CODE              Offs=000DF8  Size=000013  Align=00001  Fill=0000
 
 
 Segment list:
@@ -18,25 +19,38 @@ Name                   Start     End    Size  Align
 ----------------------------------------------------
 HEADER                000000  00000F  000010  00001
 TILES                 000000  001FFF  002000  00001
-ZEROPAGE              000000  00000F  000010  00001
+ZEROPAGE              000000  00000D  00000E  00001
 OAM                   000200  0002FF  000100  00001
 BSS                   000300  00041F  000120  00001
-CODE                  008000  009023  001024  00001
-RODATA                009024  009043  000020  00001
-FAMITONE              00E000  00E121  000122  00001
+CODE                  008000  008E0A  000E0B  00001
+RODATA                008E0B  008FB4  0001AA  00001
 VECTORS               00FFFA  00FFFF  000006  00001
 
 
 Exports list by name:
 ---------------------
-
+FamiToneMusicPlay         008096 RLA    FamiToneSfxPlay           00890B RLA    
+gamepad_poll              008DDC RLA    main                      008DF8 RLA    
+ppu_update                008D6B RLA    
 
 
 Exports list by value:
 ----------------------
-
+FamiToneMusicPlay         008096 RLA    FamiToneSfxPlay           00890B RLA    
+ppu_update                008D6B RLA    gamepad_poll              008DDC RLA    
+main                      008DF8 RLA    
 
 
 Imports list:
 -------------
+FamiToneMusicPlay (engine.o):
+    main.o                    src/../prg/famitone.s:3
+FamiToneSfxPlay (engine.o):
+    main.o                    src/../prg/famitone.s:4
+gamepad_poll (engine.o):
+    main.o                    src/../prg/gamepad.s:12
+main (main.o):
+    engine.o                  prg/engine.s:8
+ppu_update (engine.o):
+    main.o                    src/../prg/ppu.s:3
 

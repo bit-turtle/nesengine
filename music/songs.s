@@ -90,69 +90,65 @@ songs_music_data:
 	.byte $fb,$06
 @song1ch0loop:
 @ref15:
-	.byte $70,$81,$70,$81,$70,$81,$70,$81,$70,$81,$70,$81,$70,$81,$70,$81
-	.byte $70,$81,$70,$81,$70,$81,$70,$81,$70,$81,$70,$81,$70,$81,$70,$81
-	.byte $ff,$10
-	.word @ref15
-	.byte $ff,$10
-	.word @ref15
-	.byte $ff,$10
-	.word @ref15
+	.byte $60,$82,$20,$6d,$20,$21,$6c,$90,$23,$5f,$25,$27,$28,$2a,$2c,$1c
+	.byte $1e,$6c,$50,$20,$21,$23,$25,$6c,$40,$27,$28,$2a,$28,$6c,$30,$2a
+	.byte $2c,$2d,$2f,$6c,$20,$31,$33,$34,$36,$6c,$10,$38,$39,$3b,$83,$6b
+	.byte $05,$87,$5f,$81,$6c,$30,$8b,$5f,$8b,$60,$1e,$2f,$2d,$2f,$2f,$31
+	.byte $33,$31,$2f,$2f,$8b
+@ref16:
+	.byte $00,$85,$64,$20,$85,$25,$85,$27,$91,$28,$81,$2a,$81,$28,$85,$20
+	.byte $9b,$1e,$a3
+@ref17:
+	.byte $00,$5f,$23,$5f,$23,$5f,$23,$60,$23,$23,$20,$25,$27,$25,$25,$25
+	.byte $25,$1f,$25,$89,$27,$27,$25,$25,$8f,$27,$85,$28,$81,$28,$81,$27
+	.byte $27,$ab
 	.byte $fd
 	.word @song1ch0loop
 
 ; New song
 @song1ch1:
 @song1ch1loop:
-	.byte $ff,$10
-	.word @ref15
-	.byte $ff,$10
-	.word @ref15
-	.byte $ff,$10
-	.word @ref15
-	.byte $ff,$10
-	.word @ref15
+@ref18:
+	.byte $f9,$85
+@ref19:
+	.byte $f9,$85
+@ref20:
+	.byte $f9,$85
 	.byte $fd
 	.word @song1ch1loop
 
 ; New song
 @song1ch2:
 @song1ch2loop:
+@ref21:
+	.byte $f9,$85
+@ref22:
+	.byte $f9,$85
 @ref23:
-	.byte $81,$81,$81,$81,$81,$81,$81,$81,$81,$81,$81,$81,$81,$81,$81,$81
-	.byte $ff,$10
-	.word @ref23
-	.byte $ff,$10
-	.word @ref23
-	.byte $ff,$10
-	.word @ref23
+	.byte $f9,$85
 	.byte $fd
 	.word @song1ch2loop
 
 ; New song
 @song1ch3:
 @song1ch3loop:
-	.byte $ff,$10
-	.word @ref15
-	.byte $ff,$10
-	.word @ref15
-	.byte $ff,$10
-	.word @ref15
-	.byte $ff,$10
-	.word @ref15
+@ref24:
+	.byte $f9,$85
+@ref25:
+	.byte $f9,$85
+@ref26:
+	.byte $f9,$85
 	.byte $fd
 	.word @song1ch3loop
 
 ; New song
 @song1ch4:
 @song1ch4loop:
-	.byte $ff,$10
-	.word @ref23
-	.byte $ff,$10
-	.word @ref23
-	.byte $ff,$10
-	.word @ref23
-	.byte $ff,$10
-	.word @ref23
+@ref27:
+	.byte $f9,$85
+@ref28:
+	.byte $f9,$85
+@ref29:
+	.byte $f9,$85
 	.byte $fd
 	.word @song1ch4loop
